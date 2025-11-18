@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <%- include("partials/head.ejs") %>
+    <title>High Street Gym - Home Page Login</title>
+</head>
+
+<body>
+    <main>
+        <%- include("partials/header.ejs") %>
+        <%- include("partials/nav.ejs") %> 
+        <section class="hero"> 
+            <img src="/img/logo-1.gif" alt="Gym Logo">
+            Welcome to High Street Gym
+        </section> 
+        <section class="login_section">
+            <form action="/authenticate" method="post" class="form-grid responsive-half margin-auto">
+                <label for="email">Email:</label>
+                <input type="text" name="input_email" id="inputemail" />                
+                <label for="password">Password:</label>
+                <input type="password" name="input_password" id="inputpassword" />               
+                <input type="submit" value="User Login" />
+            </form>
+        </section>
+        <section class="join">
+            <a href="/users/join">Join Us</a>
+            <p>Join us to enjoy the membership priviledge</p>
+        </section>
+       <%- include("partials/footer.ejs") %>
+    </main>
+ 
+    <script type="module" src="/scripts/LoginController.mjs"></script>
+
+</body>
+
+</html>

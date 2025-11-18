@@ -1,0 +1,24 @@
+<!ELEMENT bookings (booking+)>
+<!ATTLIST bookings export-date CDATA #REQUIRED>
+
+<!ELEMENT booking (user_id, user_first_name, user_last_name, created, session+)>
+<!ATTLIST booking id CDATA #REQUIRED>
+<!ELEMENT user_id (#PCDATA)>
+<!ELEMENT user_first_name (#PCDATA)>
+<!ELEMENT user_last_name (#PCDATA)>
+<!ELEMENT created (#PCDATA)>
+
+<!ELEMENT session (activity, trainer, location, time, capacity)>
+<!ATTLIST session id CDATA #REQUIRED>
+<!ELEMENT activity (name)>
+<!ELEMENT name (#PCDATA)>
+<!ELEMENT trainer (first_name, last_name)>
+<!ELEMENT first_name (#PCDATA)>
+<!ELEMENT last_name (#PCDATA)>
+<!ELEMENT location (center, room)>
+<!ELEMENT center (#PCDATA)>
+<!ELEMENT room (#PCDATA)>
+<!ELEMENT time (start, end)>
+<!ELEMENT start (#PCDATA)>
+<!ELEMENT end (#PCDATA)>
+<!ELEMENT capacity (#PCDATA)>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The copyright of this XML file is owned by High St Gym -->
+<!DOCTYPE sessions SYSTEM "trainersessions.dtd">
+<sessions>
+  <% if (sessions && sessions.length > 0) { %>
+    <% sessions.forEach(session => { %>
+      <session id="<%= session.id %>">
+        <activity id="<%= session.activityId %>">
+          <name><%= session.activityName %></name>
+        </activity>
+        <trainer id="<%= session.trainerId %>">
+          <first_name><%= session.trainerFirstName %></first_name>
+          <last_name><%= session.trainerLastName %></last_name>
+        </trainer>
+        <location id="<%= session.locationId %>">
+          <center><%= session.center %></center>
+          <room><%= session.room %></room>
+        </location>
+        <start_time><%= session.startTime %></start_time>
+        <end_time><%= session.endTime %></end_time>
+        <max_capacity><%= session.maxCapacity %></max_capacity>
+        <deleted><%= session.deleted %></deleted>
+      </session>
+    <% }); %>
+  <% } else { %>
+      <message>No sessions found for this trainer.</message>
+  <% } %>
+</sessions>

@@ -1,0 +1,24 @@
+ <nav>
+    <button id="menu-toggle" class="menu-btn">☰ Menu</button>
+    <ul>
+      <li><a href="/"><img src="/img/star.png" alt="Home">Home</a></li>
+      <li><a href="/sessions"><img src="/img/calender_red.png" alt="Class Sessions">Class Sessions</a></li>
+      <li><a href="/my_booking.ejs"><img src="/img/booking_red.png" alt="My Bookings">My Bookings</a></li>
+      <li><a href="/posts"><img src="/img/blog.png" alt="View Blogs">View Blogs</a></li>
+      <li><a href="/posts/manage"><img src="/img/my_blog.png" alt="My Blog">My Blog</a></li>
+      <li><a href="/users/join"><img src="/img/join.png" alt="Join Us">Join Us</a></li>
+      <li><a href="/users/profile"><img src="/img/profile.png" alt="My Profile">My Profile</a></li>
+      <li><a href="/admin/users"><img src="/img/admin.png" alt="Admin Dashboard">Admin Dashboard</a></li>
+      <li><a href="/authenticate/logout"><img src="/img/logout.png" alt="Logout">Logout</a></li>
+      <li><a href="javascript:history.back()"><img src="/img/back-red.png" alt="Back">Back</a></li>
+    </a>
+    </ul>
+  </nav>
+
+  <script>
+  const toggleButton = document.getElementById("menu-toggle");
+  const menu = document.querySelector("nav ul");
+  toggleButton?.addEventListener("click", () => {
+    menu.classList.toggle("show");
+  });
+</script>

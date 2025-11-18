@@ -1,0 +1,459 @@
+components:
+
+
+  schemas:
+    # --- Authentication ---
+    AuthenticationKey:
+      type: object
+      required:
+        - key
+      properties:
+        key:
+          type: string
+          format: uuid
+
+    UserCredentials:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          example: "admin@test.com"
+        password:
+          type: string
+          example: "Pass123!"
+
+    User:
+      type: object
+      required:
+        - id
+        - firstName
+        - lastName
+        - email
+        - role
+        - createdAt
+        - deleted
+      properties:
+        id:
+          type: integer
+          example: 1
+        firstName:
+          type: string
+          example: "Jane"
+        lastName:
+          type: string
+          example: "Doe"
+        email:
+          type: string
+          example: "jane@test.com"
+        role:
+          type: string
+          enum: [admin, trainer, member]
+          example: "trainer"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-10-31T08:00:00Z"
+        deleted:
+          type: boolean
+          example: false
+
+    # --- Session Schemas ---
+    SessionCreate:
+      type: object
+      required:
+        - activityId
+        - trainerId
+        - locationId
+        - startTime
+        - endTime
+        - maxCapacity
+      properties:
+        activityId:
+          type: integer
+          example: 2
+        trainerId:
+          type: integer
+          example: 3
+        locationId:
+          type: integer
+          example: 4
+        startTime:
+          type: string
+          format: date-time
+          example: "2025-10-31T09:00:00Z"
+        endTime:
+          type: string
+          format: date-time
+          example: "2025-10-31T10:00:00Z"
+        maxCapacity:
+          type: integer
+          example: 20
+        deleted:
+          type: boolean
+          example: false
+
+    SessionUpdate:
+      type: object
+      properties:
+        activityId:
+          type: integer
+          example: 2
+        trainerId:
+          type: integer
+          example: 3
+        locationId:
+          type: integer
+          example: 4
+        startTime:
+          type: string
+          format: date-time
+          example: "2025-10-31T09:00:00Z"
+        endTime:
+          type: string
+          format: date-time
+          example: "2025-10-31T10:00:00Z"
+        maxCapacity:
+          type: integer
+          example: 20
+        deleted:
+          type: boolean
+          example: false
+
+    SessionResponse:
+      type: object
+      required:
+        - id
+        - activityId
+        - trainerId
+        - locationId
+        - startTime
+        - endTime
+        - maxCapacity
+        - deleted
+      properties:
+        id:
+          type: integer
+          example: 1
+        activityId:
+          type: integer
+          example: 2
+        trainerId:
+          type: integer
+          example: 3
+        locationId:
+          type: integer
+          example: 4
+        startTime:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-10-31T09:00:00Z"
+        endTime:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-10-31T10:00:00Z"
+        maxCapacity:
+          type: integer
+          example: 20
+        deleted:
+          type: boolean
+          example: false
+        activityName:
+          type: string
+          nullable: true
+          example: "Yoga Class"
+        trainerFirstName:
+          type: string
+          nullable: true
+          example: "Jane"
+        trainerLastName:
+          type: string
+          nullable: true
+          example: "Doe"
+        center:
+          type: string
+          nullable: true
+          example: "Main Studio"
+        room:
+          type: string
+          nullable: true
+          example: "Room A"
+
+    # --- Trainer Session Filter (New) ---
+    TrainerSessionFilter:
+      type: object
+      properties:
+        trainerId:
+          type: integer
+          description: "The ID of the trainer (from logged-in user)"
+          example: 3
+        startDate:
+          type: string
+          format: date
+          description: "Start date for filtering sessions"
+          example: "2025-10-01"
+        endDate:
+          type: string
+          format: date
+          description: "End date for filtering sessions"
+          example: "2025-10-31"
+
+    TrainerSessionResponse:
+      type: array
+      description: "List of sessions belonging to the logged-in trainer"
+      items:
+        $ref: "#/components/schemas/SessionResponse"
+
+    # --- Post Schemas ---
+    Post:
+      type: object
+      required:
+        - id
+        - userId
+        - subject
+        - content
+        - created
+        - deleted
+        - author
+      properties:
+        id:
+          type: integer
+          example: 1
+        userId:
+          type: integer
+          example: 1
+        subject:
+          type: string
+          example: "Subject"
+        content:
+          type: string
+          example: "Content"
+        created:
+          type: string
+          format: date-time
+          example: "0000-00-00 00:00:00"
+        deleted:
+          type: boolean
+          example: false
+        author:
+          type: object
+          required:
+            - firstName
+            - lastName
+          properties:
+            firstName:
+              type: string
+              example: "Jane"
+            lastName:
+              type: string
+              example: "Doe"
+
+    # --- Booking Schemas ---
+    Booking:
+      type: object
+      required:
+        - id
+        - userId
+        - sessionId
+        - created
+        - deleted
+      properties:
+        id:
+          type: integer
+          example: 1
+        userId:
+          type: integer
+          example: 1
+        sessionId:
+          type: integer
+          example: 1
+        created:
+          type: string
+          format: date-time
+          example: "0000-00-00 00:00:00"
+        deleted:
+          type: boolean
+          example: false
+
+  
+    UserBooking:
+      type: object
+      required:
+        - id
+        - created
+        - session
+      properties:
+        id:
+          type: integer
+          description: Booking ID
+        created:
+          type: string
+          format: date-time
+          description: Booking creation timestamp
+        session:
+          type: object
+          required:
+            - id
+            - start_time
+            - end_time
+            - capacity
+            - activity_name
+            - location_center
+            - location_room
+            - trainer_first_name
+            - trainer_last_name
+          properties:
+            id:
+              type: integer
+            start_time:
+              type: string
+              format: date-time
+            end_time:
+              type: string
+              format: date-time
+            capacity:
+              type: integer
+            activity_name:
+              type: string
+            location_center:
+              type: string
+            location_room:
+              type: string
+            trainer_first_name:
+              type: string
+            trainer_last_name:
+              type: string
+
+     
+    Error:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: Error message
+        error:
+          type: string
+          description: Optional detailed error information
+
+
+  responses:
+    Created:
+      description: "Item created successfully"
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - id
+              - message
+            properties:
+              id:
+                type: integer
+                example: 12
+              message:
+                type: string
+                example: "Item created"
+
+    Updated:
+      description: "Item updated successfully"
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: "Item updated"
+
+    Deleted:
+      description: "Item deleted successfully"
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: "Item deleted"
+
+    LoginSuccessful:
+      description: "Login successful"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthenticationKey"
+
+    Unauthorized:
+      description: "Unauthorized - missing or invalid API key"
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - message
+            properties:
+              message:
+                type: string
+                example: "Unauthorized: Invalid or missing API key"
+
+    Forbidden:
+      description: "Forbidden - user is authenticated but not allowed to access this resource"
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - message
+            properties:
+              message:
+                type: string
+                example: "Forbidden: You do not have permission to access this resource"
+
+    NotFound:
+      description: "Item not found"
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - message
+            properties:
+              message:
+                type: string
+                example: "The requested item could not be found"
+
+    Conflict:
+      description: "Conflict - resource already exists or cannot be processed"
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - message
+            properties:
+              message:
+                type: string
+                example: "Booking already exists or session is full"
+
+    Error:
+      description: "Error response"
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - message
+            properties:
+              message:
+                type: string
+                example: "Error processing request"
+              errors:
+                type: array
+                items:
+                  type: string

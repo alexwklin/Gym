@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <%- include("partials/head.ejs") %>
+    <title>High Street Gym - Microblog</title>
+</head>
+
+<body>
+    <main>
+        <%- include("partials/header.ejs") %>
+        <%- include("partials/nav.ejs") %>
+
+        <section class="title">
+          <h1>Community Microblog</h1>            
+        </section>
+        
+      <section id="postsSection">            
+
+        <div class="search">   
+            <div class="search-container">
+                <input type="text" id="searchBox" placeholder="Search posts...">
+                <img src="/img/search-red.png" alt="Search icon">
+            </div>
+        </div>
+      
+  <% if (posts && posts.length > 0) { %>
+    <% posts.forEach(p => { %>
+      <div class="card-container" data-search="<%= (p.subject + ' ' + p.content + ' ' + p.author.firstName + ' ' + p.author.lastName).toLowerCase() %>">
+        <div class="card">
+          <h2 class="post-subject"><%= p.subject %></h2>
+          <h3 class="post-content"><%= p.content %></h3>
+          <small> 
+            <img src="/img/smile.gif" alt="Gym Logo">
+            Author: <span class="post-author"><%= p.author.firstName %> <%= p.author.lastName %></span>
+          </small>
+          <small>Date: <%= p.createdAt %></small>
+        </div>
+      </div>
+    <% }) %>
+  <% } else { %>
+    <strong><p>No posts.</p></strong>
+  <% } %>
+</section>
+
+
+
+        <%- include("partials/footer.ejs") %>
+    </main>
+<script>
+  const searchInput = document.getElementById('searchBox')
+  const postContainers = document.querySelectorAll('#postsSection .card-container')
+
+  // Helper function to escape RegExp special chars in the query string
+  /**
+ * Escape special characters in a string for use in a regular expression.
+ * @param {string} string - The string to escape.
+ * @returns {string} - Escaped string safe for RegExp usage.
+ */
+  function escapeRegExp(string) {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  }
+
+  searchInput.addEventListener('input', () => {
+    const query = searchInput.value.trim().toLowerCase()
+
+    postContainers.forEach(container => {
+      const searchableText = container.getAttribute('data-search')
+
+      if (searchableText.includes(query)) {
+        container.style.display = ''
+
+        if (query === "") {
+          // If search empty, reset HTML content to original text (remove highlights)
+          resetHighlight(container)
+        } else {
+          highlightText(container, query)
+        }
+      } else {
+        container.style.display = 'none'
+      }
+    })
+  })
+
+  /**
+ * Reset highlighted text (<mark>) in a post container to original text.
+ * @param {HTMLElement} container - The card-container element to reset.
+ */
+  function resetHighlight(container) {
+    // Reset subject, content, author text to original (without <mark>)
+    const subject = container.querySelector('.post-subject')
+    const content = container.querySelector('.post-content')
+    const author = container.querySelector('.post-author')
+
+    subject.innerHTML = subject.textContent
+    content.innerHTML = content.textContent
+    author.innerHTML = author.textContent
+  }
+
+  /**
+ * Highlight occurrences of the search query in a post container.
+ * @param {HTMLElement} container - The card-container element to highlight.
+ * @param {string} query - The search string to highlight.
+ */
+  function highlightText(container, query) {
+    const regex = new RegExp(`(${escapeRegExp(query)})`, 'gi')
+
+    const subject = container.querySelector('.post-subject')
+    const content = container.querySelector('.post-content')
+    const author = container.querySelector('.post-author')
+
+    subject.innerHTML = subject.textContent.replace(regex, '<mark>$1</mark>')
+    content.innerHTML = content.textContent.replace(regex, '<mark>$1</mark>')
+    author.innerHTML = author.textContent.replace(regex, '<mark>$1</mark>')
+  }
+</script>
+
+
+</body>
+
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "high_st_gym",
+  "version": "2.0.0",
+  "description": "This contains a complete server-side rendered CRUD application that also exposes an API, and a frontend React.js interface that consumes the API. It's designed to provide a basic understanding of how to implement both a traditional server-side application, as well as a React front-end for an API.",
+  "private": true,
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "Wing Kei Lin",
+  "license": "Copyright (c) 2025 ",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "dependencies": {
+    "@tailwindcss/cli": "^4.1.12",
+    "@tailwindcss/vite": "^4.1.17",
+    "daisyui": "^5.4.7",
+    "express-validator": "^7.2.1",
+    "luxon": "^3.7.2",
+    "react-router-dom": "^7.9.5",
+    "sanitize-html": "^2.17.0",
+    "tailwindcss": "^4.1.17",
+    "uuid": "^13.0.0",
+    "xml-js": "^1.6.11",
+    "xml2js": "^0.6.2"
+  }
+}

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <%- include("partials/head.ejs") %>
+    <title>High Street Gym - Trainer Sessions</title>
+    <link rel="stylesheet" href="/css/admin-sessions.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+</head>
+<body>
+<main>
+    <%- include("partials/header.ejs") %>
+    <%- include("partials/nav.ejs") %>
+
+    <section class="title">
+            <h1>Trainer Sessions - Management</h1>
+        </section>
+
+    <section class="admin-layout">
+        <!-- Left column: Form -->
+        <div class="admin-left">
+
+            <form id="sessionForm" action="/trainer/sessions/<%= selectedSession?.id || "" %>" method="post" class="form-grid">
+    <% if (selectedSession?.id) { %>
+        <input type="hidden" name="id" value="<%= selectedSession.id %>">
+    <% } %>
+
+    <!-- Session Date -->
+    <label for="sessionDate">Session Date:</label>
+    <input type="text" id="sessionDate" name="date" placeholder="Select date" required value="<%= selectedSession?.date_input || '' %>">
+
+    <!-- Location -->
+    <label for="sessionLocation">Location:</label>
+    <select id="sessionLocation" name="locationId" required>
+        <option value="">Select location</option>
+        <% locations.forEach(loc => { %>
+            <option value="<%= loc.id %>" <%= selectedSession?.locationId == loc.id ? "selected" : "" %>>
+                <%= loc.center %> - <%= loc.room %>
+            </option>
+        <% }) %>
+    </select>
+
+    <!-- Activity -->
+    <label for="sessionActivity">Activity:</label>
+    <select id="sessionActivity" name="activityId" required>
+        <option value="">Select activity</option>
+        <% activities.forEach(act => { %>
+            <option value="<%= act.id %>" <%= selectedSession?.activityId == act.id ? "selected" : "" %>>
+                <%= act.name %>
+            </option>
+        <% }) %>
+    </select>
+
+    <!-- Trainer (display only) -->
+    <input type="hidden" name="trainerId" value="<%= trainer.id %>">
+    <label>Trainer:</label>
+    <p class="trainer-name"><%= trainer.firstName %> <%= trainer.lastName %></p>
+
+    <!-- Start Time -->
+    <label for="startTime">Start Time:</label>
+    <input type="text" id="startTime" name="startTime" value="<%= selectedSession?.startTime || "" %>" required>
+
+    <!-- End Time -->
+    <label for="endTime">End Time:</label>
+    <input type="text" id="endTime" name="endTime" value="<%= selectedSession?.endTime || "" %>" required>
+
+    <!-- Capacity -->
+    <label for="capacity">Capacity:</label>
+    <input type="number" id="capacity" name="maxCapacity" value="<%= selectedSession?.maxCapacity || 1 %>" required min="1">
+
+    <!-- Form Buttons -->
+    <div class="form-buttons">
+        <% if (!selectedSession?.id) { %>
+            <input type="submit" name="action" value="create" class="primary-btn">
+        <% } else { %>
+            <input type="submit" name="action" value="update" class="primary-btn">
+        <% } %>
+        <button type="button" id="clearBtn">Clear</button>
+    </div>
+</form>
+
+
+
+        </div>
+
+        <!-- Right column: Filters + Sessions -->
+        <div class="admin-right">
+            <h2>Filters</h2>
+            <form id="filterForm" method="GET" action="/trainer/sessions" class="form-grid">
+                <label for="filterStartDate">Start Date:</label>
+                <input type="text" id="filterStartDate" name="start_date" value="<%= filters.startDate || "" %>" placeholder="Select start date">
+
+                <label for="filterEndDate">End Date:</label>
+                <input type="text" id="filterEndDate" name="end_date" value="<%= filters.endDate || "" %>" placeholder="Select end date">
+
+                <label for="filterLocation">Location:</label>
+                <select id="filterLocation" name="locationId">
+                    <option value="">All</option>
+                    <% locations.forEach(loc => { %>
+                        <option value="<%= loc.id %>" <%= filters.locationId == loc.id ? "selected" : "" %>><%= loc.center %> - <%= loc.room %></option>
+                    <% }) %>
+                </select>
+
+                <label for="filterActivity">Activity:</label>
+                <select id="filterActivity" name="activityId">
+                    <option value="">All</option>
+                    <% activities.forEach(act => { %>
+                        <option value="<%= act.id %>" <%= filters.activityId == act.id ? "selected" : "" %>><%= act.name %></option>
+                    <% }) %>
+                </select>
+            </form>
+
+            <% const groupedSessions = {}; 
+               sessions.forEach(s => { 
+                   if (!groupedSessions[s.date_input]) groupedSessions[s.date_input] = []; 
+                   groupedSessions[s.date_input].push(s); 
+               }); 
+               const sortedDates = Object.keys(groupedSessions).sort((a,b)=>new Date(a)-new Date(b)); %>
+
+            <% if (sessions.length === 0) { %>
+                <p class="no-results">No sessions found</p>
+            <% } else { %>
+                <% sortedDates.forEach(dateKey => { 
+                       const [y,m,d] = dateKey.split("-"); 
+                       const bannerDate = new Date(Number(y), Number(m)-1, Number(d)); 
+                %>
+                    <div class="date-banner">
+                        <%= bannerDate.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) %>
+                    </div>
+
+                    <% groupedSessions[dateKey].forEach(s => { %>
+                        <div class="card <%= s.deleted ? 'deleted' : '' %>">
+                            <h3><%= s.activity?.name || "(No activity)" %></h3>
+                            <p>
+                                <strong>Location:</strong> <%= s.location ? (s.location.center + ' - ' + s.location.room) : "(No location)" %><br>
+                                <strong>Trainer:</strong> <%= trainer.firstName %> <%= trainer.lastName %><br>
+                                <strong>Time:</strong> <%= s.start_display || "(no start)" %> – <%= s.end_display || "(no end)" %><br>
+                                <strong>Capacity:</strong> <%= s.maxCapacity || 0 %>
+                            </p>
+                            <div class="card-actions">
+                                <a href="/trainer/sessions/<%= s.id %>" class="link-button">Edit</a>
+                                <form action="/trainer/sessions/<%= s.id %>" method="post" style="display:inline;">
+                                    <input type="hidden" name="id" value="<%= s.id %>">
+                                    <input type="hidden" name="action" value="<%= s.deleted ? 'restore' : 'delete' %>">
+                                    <button type="button" class="danger-btn reactive-btn <%= s.deleted ? 'restored' : '' %>" 
+                                            data-session-id="<%= s.id %>" 
+                                            data-session-name="<%= s.activity?.name || 'Session' %>" 
+                                            data-action="<%= s.deleted ? 'restore' : 'delete' %>">
+                                        <%= s.deleted ? 'Reactive' : 'Delete' %>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    <% }) %>
+                <% }) %>
+            <% } %>
+        </div>
+    </section>
+
+    <%- include("partials/footer.ejs") %>
+</main>
+
+<!-- Delete/Restore Modal -->
+<div id="deleteModal" class="modal">
+  <div class="modal-content">
+    <p id="deleteMessage">Are you sure?</p>
+    <div class="modal-buttons">
+      <button id="confirmDelete" class="danger-btn">Yes</button>
+      <button id="cancelDelete" class="secondary-btn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/en.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // --- Date/time pickers ---
+  const prefillDate = "<%= (selectedSession?.date_input || '').trim() %>";
+  /**
+   * Initialize a flatpickr for session date input with optional prefill and clear button.
+   */
+  flatpickr("#sessionDate", { 
+      locale:"en", dateFormat:"Y-m-d", altInput:true, altFormat:"Y-m-d", allowInput:true, minDate: prefillDate || "today",
+      defaultDate: prefillDate || null,
+       /**
+       * @param {Date[]} selectedDates 
+       * @param {string} dateStr 
+       * @param {Object} instance - Flatpickr instance
+       */
+      onReady(selectedDates, dateStr, instance){
+          if(prefillDate) instance.setDate(prefillDate, false, "Y-m-d");
+        /**
+           * Create clear button for flatpickr
+           * @function
+           */  
+          const btn = document.createElement('button'); btn.type="button"; btn.textContent="Clear"; btn.className="flatpickr-clear-btn";
+          btn.addEventListener("click", ()=>instance.clear()); instance.calendarContainer.appendChild(btn);
+      }
+  });
+  flatpickr("#startTime",{enableTime:true,noCalendar:true,dateFormat:"H:i",time_24hr:true, defaultDate:"<%= selectedSession?.startTime || '' %>"});
+  flatpickr("#endTime",{enableTime:true,noCalendar:true,dateFormat:"H:i",time_24hr:true, defaultDate:"<%= selectedSession?.endTime || '' %>"});
+
+  // --- Filters ---
+  const filterForm = document.getElementById("filterForm");
+  /**
+   * Initialize a flatpickr for filter dates with clear button.
+   * @param {string} inputId - Selector for the input element
+   * @param {string} defaultDate - Date to prefill if provided
+   */
+  function setupFilterDate(inputId, defaultDate){
+      flatpickr(inputId,{
+          locale:"en",
+          dateFormat:"Y-m-d",
+          altInput:true,
+          altFormat:"Y-m-d",
+          allowInput:true,
+          clickOpens:true,
+          defaultDate: defaultDate||null,
+          onChange:()=>filterForm.submit(),
+          
+         /**
+           * @param {Date[]} selDates
+           * @param {string} dateStr
+           * @param {Object} inst - Flatpickr instance
+           */ 
+          onReady: function(selDates,dateStr,inst){
+              if(defaultDate) inst.setDate(defaultDate,false,"Y-m-d"); 
+              /**
+               * Create clear button for filter date picker
+               */
+              const btn=document.createElement('button'); btn.type="button"; btn.textContent="Clear"; btn.className="flatpickr-clear-btn";
+              btn.addEventListener("click", ()=>{inst.clear(); filterForm.submit();}); inst.calendarContainer.appendChild(btn);
+          }
+      });
+  }
+  setupFilterDate("#filterStartDate","<%= filters.startDate || '' %>");
+  setupFilterDate("#filterEndDate","<%= filters.endDate || '' %>");
+  
+  /**
+   * Submit filter form on change of any filter select dropdown.
+   * @listens change
+   */
+  document.querySelectorAll('#filterForm select').forEach(el=>el.addEventListener('change',()=>filterForm.submit()));
+
+  // --- Delete/Restore modal ---
+  const deleteModal = document.getElementById('deleteModal');
+  let deleteFormToSubmit = null;
+  
+  /**
+   * Show modal confirmation before delete or restore.
+   * @listens click
+   * @param {HTMLElement} btn - The clicked button
+   */
+  document.querySelectorAll('.reactive-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+          deleteFormToSubmit = btn.closest('form');
+          const action = btn.dataset.action;
+          const name = btn.dataset.sessionName;
+          document.getElementById('deleteMessage').textContent = action==='delete'
+            ? `Are you sure you want to delete session "${name}"?`
+            : `Are you sure you want to restore session "${name}"?`;
+          deleteModal.style.display='flex';
+      });
+  });
+  /**
+   * Confirm deletion or restoration of session.
+   * @listens click
+   */
+  document.getElementById('confirmDelete').onclick = ()=>{ if(deleteFormToSubmit) deleteFormToSubmit.submit(); };
+  /**
+   * Cancel deletion or restoration.
+   * @listens click
+   */
+  document.getElementById('cancelDelete').onclick = ()=>{ deleteFormToSubmit=null; deleteModal.style.display='none'; };
+   /**
+   * Close modal if user clicks outside modal content.
+   * @listens click
+   * @param {MouseEvent} e 
+   */
+  window.onclick = e => {if(e.target===deleteModal){deleteFormToSubmit=null; deleteModal.style.display='none';}};
+
+  // --- Session Form Validation ---
+  /**
+   * Validate required fields (location & activity) before form submission.
+   * @listens submit
+   * @param {Event} e - Form submit event
+   */
+  document.getElementById('sessionForm').addEventListener('submit',function(e){
+      const loc=document.getElementById('sessionLocation').value;
+      const act=document.getElementById('sessionActivity').value;
+      const start=document.getElementById('startTime').value;
+      const end=document.getElementById('endTime').value;
+      if(!loc||!act){e.preventDefault(); alert("Please select Location and Activity."); return;}
+     
+  });
+
+});
+</script>
+
+</body>
+</html>

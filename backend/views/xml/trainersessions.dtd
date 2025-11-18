@@ -1,0 +1,41 @@
+<!ELEMENT sessions (session* | message?)>
+
+<!ELEMENT session (
+    activity,
+    trainer,
+    location,
+    start_time,
+    end_time,
+    max_capacity,
+    deleted
+)>
+<!ATTLIST session
+    id CDATA #REQUIRED
+>
+
+<!ELEMENT activity (name)>
+<!ATTLIST activity
+    id CDATA #REQUIRED
+>
+<!ELEMENT name (#PCDATA)>
+
+<!ELEMENT trainer (first_name, last_name)>
+<!ATTLIST trainer
+    id CDATA #REQUIRED
+>
+<!ELEMENT first_name (#PCDATA)>
+<!ELEMENT last_name (#PCDATA)>
+
+<!ELEMENT location (center, room)>
+<!ATTLIST location
+    id CDATA #REQUIRED
+>
+<!ELEMENT center (#PCDATA)>
+<!ELEMENT room (#PCDATA)>
+
+<!ELEMENT start_time (#PCDATA)>
+<!ELEMENT end_time (#PCDATA)>
+<!ELEMENT max_capacity (#PCDATA)>
+<!ELEMENT deleted (#PCDATA)>
+
+<!ELEMENT message (#PCDATA)>

@@ -1,0 +1,29 @@
+{
+  "name": "@high-street-gym/backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.mjs",
+  "scripts": {
+    "dev": "nodemon -e \"js,mjs,cjs,json,yaml\" server.mjs",
+    "tailwind": "npx @tailwindcss/cli -i ./public/css/style.css -o ./dist/css/tailwind.css --watch",
+    "start": "node server.mjs",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  },
+  "dependencies": {
+    "@tailwindcss/cli": "^4.1.12",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.1",
+    "express-openapi-validator": "^5.4.9",
+    "express-session": "^1.18.1",
+    "mysql2": "^3.11.4",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1",
+    "tailwindcss": "^4.1.12",
+    "validator": "^13.12.0"
+  }
+}

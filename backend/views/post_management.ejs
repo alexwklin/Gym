@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <%- include("partials/head.ejs") %>
+    <title>High Street Gym - Manage Posts</title>    
+</head>
+
+<body>
+    <main>
+        <%- include("partials/header.ejs") %>
+        <%- include("partials/nav.ejs") %>
+
+        <section class="title">
+            <h1>Blogs - Management</h1>
+        </section>
+
+        <div class="manage-container">
+            <!-- Left: Create Post -->
+            <section class="create_posts">
+                <h2>Create a New Post</h2><br>
+                <form id="createPostForm" action="/posts/create" method="post" >
+                    <label for="subject">Subject:</label><br>
+                    <input type="text" id="subject" name="subject" required><br><br>
+
+                    <label for="content">Content:</label><br>
+                    <textarea id="content" name="content" rows="4" required></textarea>
+
+                    <div class="form-actions">
+                        <input type="submit" value="Create">
+                        <button type="button" id="clearPostBtn">
+                            Clear 
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Right: Existing Posts -->
+            <section id="postsSection">
+                <div class="search">
+                    <div class="search-container">
+                <input type="text" id="searchBox" placeholder="Search posts...">
+                <img src="/img/search-red.png" alt="Search icon">
+            </div>
+                </div>
+
+                <% if (posts && posts.length > 0) { %>
+                    <% posts.forEach(p => { %>
+                        <div class="card-container" data-search="<%= (p.subject + ' ' + p.content + ' ' + p.author.firstName + ' ' + p.author.lastName).toLowerCase() %>">
+                            <div class="card">
+                                <h2 class="post-subject"><%= p.subject %></h2>
+                                <h3 class="post-content"><%= p.content %></h3>
+                                <small>
+                                    <img src="/img/smile.gif" alt="Gym Logo">
+                                    Author: <span class="post-author"><%= p.author.firstName %> <%= p.author.lastName %></span>
+                                
+                                Date: <%= p.createdAt %>
+
+                                <!-- Delete form -->
+                    <form action="/posts/delete/<%= p.id %>" method="post" class="delete-form" >
+                        <button type="submit" class="danger-btn">Delete</button>
+                    </form>
+                    </small>
+                            </div>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                   <br><br><p>No posts avaliable.</p>
+                <% } %>
+            </section>
+        </div>
+
+        <%- include("partials/footer.ejs") %>
+    </main>
+
+    
+<!-- Delete confirmation modal -->
+<div id="deleteModal" class="modal">
+  <div class="modal-content">
+    <p id="deleteMessage">Are you sure you want to delete this post?</p>
+    <div class="modal-buttons">
+      <button id="confirmDelete" class="danger-btn">Yes, Delete</button>
+      <button id="cancelDelete" class="secondary-btn">Cancel</button>
+    </div>
+  </div>
+</div>
+    <script type="module" src="/scripts/MyPostController.mjs"></script>
+
+   
+    
+    
+</body>
+
+</html>
+  

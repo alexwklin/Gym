@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <%- include("partials/head.ejs") %>
+  <title>High Street Gym - Sessions</title>
+  <link rel="stylesheet" href="/css/sessions.css">
+
+  <!-- Flatpickr CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+</head>
+
+<body>
+  <main>
+    <%- include("partials/header.ejs") %>
+    <%- include("partials/nav.ejs") %>
+
+    <section class="title">
+      <h1>Class Sessions</h1>
+    </section>
+
+    <!-- Filters -->
+    <section class="SessionFilters">
+      <form id="sessionFilters" method="GET" action="/sessions">
+        <div>
+          <label for="startDateFilter">Start Date:</label>
+          <input type="text" id="startDateFilter" name="startDate" value="<%= filters.startDate || '' %>" placeholder="Select Start Date">
+
+          <label for="endDateFilter">End Date:</label>
+          <input type="text" id="endDateFilter" name="endDate" value="<%= filters.endDate || '' %>" placeholder="Select End Date">
+        </div>
+
+        <div>
+          <label for="locationFilter">Location:</label>
+          <select id="locationFilter" name="locationId" onchange="this.form.submit()">
+            <option value="">All Locations</option>
+            <% locations.forEach(loc => {
+                const selected = Number(filters.locationId) === Number(loc.id) ? 'selected' : '';
+            %>
+              <option value="<%= loc.id %>" <%= selected %>><%= loc.center %> - <%= loc.room %></option>
+            <% }) %>
+          </select>
+
+          <label for="activityFilter">Activity:</label>
+          <select id="activityFilter" name="activityId" onchange="this.form.submit()">
+            <option value="">All Activities</option>
+            <% activities.forEach(act => {
+                const selected = Number(filters.activityId) === Number(act.id) ? 'selected' : '';
+            %>
+              <option value="<%= act.id %>" <%= selected %>><%= act.name %></option>
+            <% }) %>
+          </select>
+
+          <label for="trainerFilter">Trainer:</label>
+          <select id="trainerFilter" name="trainerId" onchange="this.form.submit()" <%= user.role === "trainer" ? "disabled" : "" %>>
+            <option value="">All Trainers</option>
+            <% trainers.forEach(t => {
+                const selected = Number(filters.trainerId) === Number(t.id) ? 'selected' : '';
+            %>
+              <option value="<%= t.id %>" <%= selected %>><%= t.firstName %> <%= t.lastName %></option>
+            <% }) %>
+          </select>
+          <% if (user.role === "trainer") { %>
+            <input type="hidden" name="trainerId" value="<%= filters.trainerId %>">
+          <% } %>
+        </div>
+      </form>
+
+      <!-- Flatpickr JS -->
+      <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+      <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/en.js"></script>
+      <script>
+        document.addEventListener("DOMContentLoaded", () => {
+          const startInput = "#startDateFilter";
+          const endInput = "#endDateFilter";
+
+          const startDateValue = "<%= filters.startDate || '' %>";
+          const endDateValue = "<%= filters.endDate || '' %>";
+
+          /**
+           * Attaches a clear button to a Flatpickr instance's calendar UI.
+           * Clicking this button will clear the selected date and trigger a callback.
+           *
+           * @param {Object} instance - The Flatpickr instance to modify.
+           * @param {Function} clearCallback - Function to call when the clear button is clicked.
+           */
+          const attachClearButton = (instance, clearCallback) => {
+            const addBtn = () => {
+              if (!instance.calendarContainer.querySelector(".fp-clear-btn")) {
+                const clearBtn = document.createElement("button");
+                clearBtn.type = "button";
+                clearBtn.textContent = "Clear";
+                clearBtn.className = "fp-clear-btn";
+                clearBtn.style.marginTop = "5px";
+                clearBtn.style.width = "100%";
+                clearBtn.style.padding = "5px";
+                clearBtn.style.cursor = "pointer";
+                clearBtn.onclick = clearCallback;
+                instance.calendarContainer.appendChild(clearBtn);
+              }
+            };
+            addBtn();
+            instance.config.onOpen.push(addBtn);
+          };
+
+          /**
+           * Initializes the Flatpickr date picker for the start date filter.
+           * Automatically adjusts the minimum selectable end date based on the chosen start date.
+           *
+           * @returns {Object} The Flatpickr instance for the start date picker.
+           */
+          const startPicker = flatpickr(startInput, {
+            locale: "en",
+            dateFormat: "Y-m-d",
+            defaultDate: startDateValue || null,
+            minDate: "today", // Start date cannot be before today in the picker
+            allowInput: true,
+            disableMobile: true,
+            onChange: function(selectedDates, dateStr, instance) {
+              if (selectedDates.length > 0) {
+                endPicker.set("minDate", dateStr); // End date must be same or later than start
+              } else {
+                endPicker.set("minDate", "today"); // Reset to today if cleared
+              }
+              instance.input.form.submit();
+            },
+            onReady: function(selectedDates, dateStr, instance) {
+              attachClearButton(instance, () => {
+                instance.clear();
+                endPicker.set("minDate", "today"); // Reset end date constraint
+                instance.input.form.submit();
+              });
+            },
+          });
+
+          /**
+           * Initializes the Flatpickr date picker for the end date filter.
+           * Updates automatically when the start date changes to ensure logical range selection.
+           *
+           * @returns {Object} The Flatpickr instance for the end date picker.
+           */
+          const endPicker = flatpickr(endInput, {
+            locale: "en",
+            dateFormat: "Y-m-d",
+            defaultDate: endDateValue || null,
+            minDate: startDateValue || "today", // Cannot select a date before today
+            allowInput: true,
+            disableMobile: true,
+            onChange: function(selectedDates, dateStr, instance) {
+              instance.input.form.submit();
+            },
+            onReady: function(selectedDates, dateStr, instance) {
+              attachClearButton(instance, () => {
+                instance.clear();
+                instance.input.form.submit();
+              });
+            },
+          });
+
+        });
+      </script>
+    </section>
+
+    <% 
+      /**
+       * Pads a number with leading zero if it's less than 10.
+       *
+       * @param {number} num - The number to pad.
+       * @returns {string} The padded number as a string.
+       */
+      const pad = num => String(num).padStart(2, "0");
+
+      const now = new Date();
+      const todayISO = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+
+      // Determine date range boundaries
+      const minStartDate = (typeof filters !== 'undefined' && filters.startDate && String(filters.startDate).trim()) ? String(filters.startDate).trim() : todayISO;
+      const maxEndDate = (typeof filters !== 'undefined' && filters.endDate && String(filters.endDate).trim()) ? String(filters.endDate).trim() : null;
+
+      /**
+       * Normalizes the session data to ensure consistency and filters out
+       * sessions outside the valid date range.
+       *
+       * @param {Array} sessions - The raw list of session objects.
+       * @returns {Array} A filtered and normalized array of session objects.
+       */
+      const normalizedSessions = sessions
+        .map(s => {
+          const startObj = s.startTime ? new Date(s.startTime) : null;
+          const endObj = s.endTime ? new Date(s.endTime) : null;
+          const date_value = startObj ? `${startObj.getFullYear()}-${pad(startObj.getMonth()+1)}-${pad(startObj.getDate())}` : '(No date)';
+          return {
+            ...s,
+            id: Number(s.id) || 0,
+            activityId: Number(s.activityId) || 0,
+            locationId: Number(s.locationId) || 0,
+            trainerId: Number(s.trainerId) || 0,
+            maxCapacity: Number(s.maxCapacity ?? 0),
+            start_display: startObj ? startObj.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' }) : '(No start)',
+            end_display: endObj ? endObj.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' }) : '(No end)',
+            date_value,
+            startObj,
+            activity: { id: Number(s.activityId) || 0, name: s.activity?.name || '(No activity)' },
+            location: { id: Number(s.locationId) || 0, center: s.location?.center || '(No location)', room: s.location?.room || '' },
+            trainer: { id: Number(s.trainerId) || 0, firstName: s.trainer?.firstName || '(No trainer)', lastName: s.trainer?.lastName || '' },
+            deleted: s.deleted || false
+          };
+        })
+        .filter(s => {
+          // exclude sessions with no date
+          if (!s.date_value || s.date_value === '(No date)') return false;
+          // enforce minimum date
+          if (s.date_value < minStartDate) return false;
+          // enforce maximum date
+          if (maxEndDate && s.date_value > maxEndDate) return false;
+          return true;
+        });
+
+      /**
+       * Sorts sessions by date, and then by start time.
+       *
+       * @param {Object} a - The first session object.
+       * @param {Object} b - The second session object.
+       * @returns {number} Negative if a < b, positive if a > b, zero if equal.
+       */
+      normalizedSessions.sort((a, b) => {
+        if (a.date_value < b.date_value) return -1;
+        if (a.date_value > b.date_value) return 1;
+        const ta = a.startObj ? a.startObj.getTime() : 0;
+        const tb = b.startObj ? b.startObj.getTime() : 0;
+        return ta - tb;
+      });
+
+      /**
+       * Groups sessions by their date value for easy rendering by day.
+       *
+       * @param {Array} normalizedSessions - The normalized session array.
+       * @returns {Object} An object keyed by date_value, each containing an array of sessions.
+       */
+      const groupedSessions = {};
+      normalizedSessions.forEach(s => {
+        if (!groupedSessions[s.date_value]) groupedSessions[s.date_value] = [];
+        groupedSessions[s.date_value].push(s);
+      });
+
+      // Sort date keys ascending
+      const sortedDates = Object.keys(groupedSessions).sort((a, b) => new Date(a) - new Date(b));
+    %>
+
+    <section id="sessionsSection">
+      <% if (normalizedSessions.length > 0) { %>
+        <% sortedDates.forEach(dateKey => {
+            const [y, m, d] = dateKey.split("-").map(Number);
+            const localDate = new Date(y, m-1, d);
+        %>
+          <div class="date-banner">
+            <%= localDate.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) %>
+          </div>
+
+          <% groupedSessions[dateKey].forEach(s => { %>
+            <div class="card-container"
+                 data-date="<%= s.date_value %>"
+                 data-location="<%= s.location.id %>"
+                 data-activity="<%= s.activity.id %>"
+                 data-trainer="<%= s.trainer.id %>">
+              <div class="card">
+                <h2 class="session-activity"><%= s.activity.name %></h2>
+                <h3 class="session-location"><%= s.location.center %> <%= s.location.room ? '- ' + s.location.room : '' %></h3>
+                <p>
+                  <strong>Time:</strong> <%= s.start_display %> – <%= s.end_display %><br>
+                  <span class="session-trainer"><%= s.trainer.firstName %> <%= s.trainer.lastName %></span><br>
+                  <strong>Capacity:</strong> <%= s.maxCapacity %>
+                </p>
+
+                <% if (!s.deleted) { %>
+                  <% if (user && user.id && user.role !== "trainer") { %>
+                    <% if (s.maxCapacity <= 0) { %>
+                      <button type="button" class="primary-btn" style="opacity:0.6; cursor:not-allowed;" disabled>
+                        FULL
+                      </button>
+                    <% } else { %>
+                      <a href="/bookings/render?sessionId=<%= s.id %>" class="primary-btn">Book</a>
+                    <% } %>
+                  <% } else if (!user || !user.id) { %>
+                    <p><em>Please log in to book this session.</em></p>
+                  <% } %>
+                <% } else { %>
+                  <span class="cancelled-label">Session Cancelled</span>
+                <% } %>
+
+              </div>
+            </div>
+          <% }) %>
+        <% }) %>
+      <% } else { %>
+        <p>No sessions available.</p>
+      <% } %>
+    </section>
+
+    <%- include("partials/footer.ejs") %>
+  </main>
+</body>
+</html>

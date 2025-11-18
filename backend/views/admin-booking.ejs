@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include("partials/head.ejs") %>
+  <title>High Street Gym - Admin Bookings</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+</head>
+<body>
+<main>
+  <%- include("partials/header.ejs") %>
+  <%- include("partials/nav.ejs") %>
+
+  <section class="title">
+            <h1>Admin Dashboard</h1>
+  </section>
+
+  <section class="admin-layout">
+    <!-- LEFT PANEL -->
+    <div class="admin-left">
+      <nav class="admin-tabs">
+        <a href="/admin/users">Users</a>
+        <a href="/admin/locations">Locations</a>
+        <a href="/admin/activities">Activities</a>
+        <a href="/admin/sessions">Sessions</a>
+        <a href="/admin/bookings" class="active">Bookings</a>
+      </nav>
+
+      <div class="search-container">
+        <input type="text" id="searchBox" placeholder="Search users...">
+        <img src="/img/search-red.png" alt="Search icon">
+      </div>
+
+      <button id="showAllUsersBtn" class="secondary-btn" style="margin:0.5rem 0;">Show All Members</button><br>
+      <p> <strong>Select a Member first before make a New Booking</strong></p><br>
+      <div class="card-list">
+        <% users.forEach(user => { %>
+          <div class="card user-card" data-user-id="<%= user.id %>">
+            <h3><%= user.firstName || "(No name)" %> <%= user.lastName || "" %></h3>
+            <p><strong>Email:</strong> <%= user.email || "(No email)" %></p>
+            <p><strong>Role:</strong> <%= user.role || "(No role)" %></p>
+            <div class="card-actions">
+              <button type="button" class="link-button select-user-btn" data-user-id="<%= user.id %>">Select</button>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <!-- RIGHT PANEL -->
+<div class="admin-right">
+  <div class="filters-wrapper">
+    <h2>Filters</h2>
+    <form id="filterForm" class="form-grid">
+      <label>Start Date:<input type="text" id="filterStartDate" name="start_date" value="<%= filters.startDate %>"></label>
+      <label>End Date:<input type="text" id="filterEndDate" name="end_date" value="<%= filters.endDate %>"></label>
+      <label>Location:
+        <select id="filterLocation" name="locationId">
+          <option value="">All</option>
+          <% locations.forEach(loc => { %>
+            <option value="<%= loc.id %>" <%= filters.locationId==loc.id?"selected":"" %>><%= loc.center %> - <%= loc.room %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>Activity:
+        <select id="filterActivity" name="activityId">
+          <option value="">All</option>
+          <% activities.forEach(act => { %>
+            <option value="<%= act.id %>" <%= filters.activityId==act.id?"selected":"" %>><%= act.name %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>Trainer:
+        <select id="filterTrainer" name="trainerId">
+          <option value="">All</option>
+          <% trainers.forEach(t => { %>
+            <option value="<%= t.id %>" <%= filters.trainerId==t.id?"selected":"" %>><%= t.firstName %> <%= t.lastName %></option>
+          <% }) %>
+        </select>
+      </label>
+    </form>
+  </div>
+
+  <div id="booking-list-container">
+    <% 
+      const pad = num => String(num).padStart(2,"0");
+      const activeSessions = sessions.filter(s => !s.deleted);
+      const normalizedSessions = activeSessions.map(s => {
+        const startObj = s.startTime ? new Date(s.startTime) : null;
+        const endObj = s.endTime ? new Date(s.endTime) : null;
+        const date_value = startObj ? `${startObj.getFullYear()}-${pad(startObj.getMonth()+1)}-${pad(startObj.getDate())}` : '(No date)';
+        return {
+          ...s,
+          start_display: startObj ? startObj.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'}) : '(No start)',
+          end_display: endObj ? endObj.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'}) : '(No end)',
+          date_value,
+          maxCapacity: Number(s.maxCapacity ?? 0),
+          bookingsCount: (s.bookings?.length ?? 0),
+        };
+      });
+
+      const grouped = {};
+      normalizedSessions.forEach(s => {
+        if (!grouped[s.date_value]) grouped[s.date_value] = [];
+        grouped[s.date_value].push(s);
+      });
+      const sortedDates = Object.keys(grouped).sort((a,b)=>new Date(a)-new Date(b));
+    %>
+
+    <% if(normalizedSessions.length>0){ %>
+      <% sortedDates.forEach(dateKey => { 
+           const [y,m,d] = dateKey.split("-").map(Number);
+           const localDate = new Date(y,m-1,d);
+      %>
+        <h2 class="date-banner">
+          <%= localDate.toLocaleDateString('en-AU',{weekday:'long', day:'numeric', month:'long', year:'numeric'}) %>
+        </h2>
+
+        <% grouped[dateKey].forEach(s => { 
+             const capacityLeft = Math.max(s.maxCapacity - s.bookingsCount, 0);
+        %>
+          <div class="card session-card" 
+               data-session-id="<%= s.id %>" 
+               data-max-capacity="<%= s.maxCapacity %>"
+               data-bookings-count="<%= s.bookingsCount %>">
+            <h3><%= s.activity_name %></h3>
+            <p>
+              <strong>Location:</strong> <%= s.center + ' - ' + s.room %><br>
+              <strong>Trainer:</strong> <%= s.trainer_first_name + ' ' + s.trainer_last_name %><br>
+              <strong>Time:</strong> <%= s.start_display %> – <%= s.end_display %><br>
+              <strong>Capacity:</strong> <span class="capacity-left"><%= capacityLeft %></span>
+            </p>
+            <div class="card-actions">
+              <% if(s.bookingsCount>0){ %>
+                <button type="button" class="link-button view-bookings-btn" data-session-id="<%= s.id %>">View Bookings</button>
+              <% } else { %>
+                <button type="button" class="link-button" disabled>No Booking</button>
+              <% } %>
+
+              <button type="button" class="secondary-btn new-booking-btn" 
+                      data-session-id="<%= s.id %>" 
+                      data-full="<%= capacityLeft<=0 ? "true" : "false" %>">
+                <%= capacityLeft<=0 ? 'FULL' : 'New Booking' %>
+              </button>
+
+              <p id="booking-feedback-<%= s.id %>" style="color:red; margin-top:0.25rem;"></p>
+            </div>
+            <div class="booking-list" id="booking-list-<%= s.id %>" style="display:none;"></div>
+          </div>
+        <% }) %>
+      <% }) %>
+    <% } else { %>
+      <p>No sessions available.</p>
+    <% } %>
+  </div>
+</div>
+
+  </section>
+
+  <%- include("partials/footer.ejs") %>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/en.js"></script>
+<script>
+const sessionUserId = JSON.parse('<%- JSON.stringify(typeof sessionUserId !== "undefined" ? sessionUserId : null) %>');
+const isAdmin = JSON.parse('<%- JSON.stringify(authenticatedUser && authenticatedUser.role === "admin") %>');
+  
+document.addEventListener("DOMContentLoaded", () => {
+  let selectedUserId = null;
+
+  /**
+   * Initializes a Flatpickr date picker.
+   * @param {string} id - CSS selector for the input element.
+   * @param {string|null} val - Default date value.
+   * @returns {void}
+   */
+  function setupPicker(id, val) {
+    flatpickr(id, {
+      altInput:true, altFormat:"Y-m-d", dateFormat:"Y-m-d", defaultDate: val, allowInput:true,
+      onChange: submitFilter,
+      onReady(sel,str,inst){
+        const btn=document.createElement("button");
+        btn.type="button"; btn.textContent="Clear"; btn.className="flatpickr-clear-btn";
+        btn.addEventListener("click",()=>{inst.clear(); submitFilter();});
+        inst.calendarContainer.appendChild(btn);
+      }
+    });
+  }
+  setupPicker("#filterStartDate", "<%= filters.startDate %>");
+  setupPicker("#filterEndDate", "<%= filters.endDate %>");
+  document.querySelectorAll("#filterForm select").forEach(el => el.addEventListener("change", submitFilter));
+
+  /**
+   * Submits the filter form asynchronously and updates the bookings list.
+   * @async
+   * @returns {Promise<void>}
+   */
+   async function submitFilter() {
+    try {
+      const params = new URLSearchParams({
+        start_date: document.getElementById('filterStartDate').value,
+        end_date: document.getElementById('filterEndDate').value,
+        locationId: document.getElementById('filterLocation').value,
+        activityId: document.getElementById('filterActivity').value,
+        trainerId: document.getElementById('filterTrainer').value
+      });
+      const res = await fetch("/admin/bookings?" + params.toString(), {cache:"no-store"});
+      if(!res.ok) throw new Error("Filter reload failed");
+      const html = await res.text();
+      const doc = new DOMParser().parseFromString(html,"text/html");
+      const newHTML = doc.querySelector("#booking-list-container")?.innerHTML ?? "";
+      document.getElementById("booking-list-container").innerHTML = newHTML;
+      enableNewBookingButtons(!!selectedUserId);
+    } catch(err){ console.error(err); alert("Failed to reload bookings."); }
+  }
+
+  // Search users
+  /**
+   * Filters the user cards in real-time based on search input.
+   * @returns {void}
+   */
+  const searchBox = document.getElementById("searchBox");
+  if(searchBox) searchBox.addEventListener("input", ()=> {
+    const q=searchBox.value.toLowerCase();
+    document.querySelectorAll(".card-list .card").forEach(c=>c.style.display=c.textContent.toLowerCase().includes(q)?"":"none");
+  });
+
+  // --- Helpers ---
+  /**
+   * Enables or disables the "New Booking" buttons based on selection and capacity.
+   * @param {boolean} enable - Whether to enable new booking buttons.
+   * @returns {void}
+   */
+  function enableNewBookingButtons(enable) {
+    document.querySelectorAll(".new-booking-btn").forEach(btn => {
+      const full = btn.dataset.full === "true";
+      btn.disabled = full ? true : !enable;
+    });
+  }
+
+  /**
+   * Marks a user card as selected.
+   * @param {HTMLElement|null} cardEl - The card element to mark as selected.
+   * @returns {void}
+   */
+  function markSelectedUser(cardEl) {
+    document.querySelectorAll(".user-card").forEach(c => c.classList.remove("is-selected"));
+    if (cardEl) cardEl.classList.add("is-selected");
+  }
+
+  /**
+   * Updates the session card's capacity UI based on current bookings.
+   * @param {number|string} sessionId - The ID of the session.
+   * @param {number} bookingsCount - Current number of bookings.
+   * @returns {void}
+   */
+  function updateCapacityUI(sessionId, bookingsCount) {
+    const card = document.querySelector(`.session-card[data-session-id="${sessionId}"]`);
+    if (!card) return;
+    const max = Number(card.dataset.maxCapacity ?? 0);
+    const left = Math.max(max - (Number(bookingsCount) || 0), 0);
+    card.dataset.bookingsCount = Number(bookingsCount) || 0;
+
+    const capEl = card.querySelector(".capacity-left");
+    if (capEl) capEl.textContent = left;
+
+    const btn = card.querySelector(".new-booking-btn");
+    if (btn) {
+      if (left <= 0) {
+        btn.textContent = "FULL";
+        btn.disabled = true;
+        btn.dataset.full = "true";
+        btn.style.opacity = "0.5";
+        btn.style.cursor = "not-allowed";
+      } else {
+        btn.textContent = "New Booking";
+        btn.dataset.full = "false";
+        btn.style.opacity = "";
+        btn.style.cursor = "";
+        btn.disabled = !selectedUserId;
+      }
+    }
+  }
+
+  /**
+   * Loads the bookings for a given session asynchronously.
+   * @async
+   * @param {number|string} sessionId - The ID of the session.
+   * @returns {Promise<Array>} List of bookings.
+   */
+  async function loadBookings(sessionId) {
+    const div = document.getElementById("booking-list-" + sessionId);
+    if (!div) return [];
+    div.style.display = "block";
+    div.innerHTML = "<p>Loading…</p>";
+
+    try {
+      const res = await fetch(`/admin/bookings/${sessionId}/list`, { cache: "no-store" });
+      if (!res.ok) throw new Error("Failed to fetch list");
+      const bookings = await res.json();
+      bookings.sort((a, b) => b.id - a.id);
+
+      if (!bookings.length) {
+        div.innerHTML = "<p>No bookings yet.</p>";
+        updateCapacityUI(sessionId, 0);
+        return bookings;
+      }
+
+      const rows = bookings.map(b => {
+        const userFirst = (b.user?.firstName || b.userFirstName || "");
+        const userLast = (b.user?.lastName || b.userLastName || "");
+        const email = b.user?.email || b.userEmail || "";
+        const created = b.created_at || b.createdAt || "";
+        return `<tr data-booking-id="${b.id}">
+          <td>${b.id}</td>
+          <td>${escapeHtml(userFirst)} ${escapeHtml(userLast)}</td>
+          <td>${escapeHtml(email)}</td>
+          <td>${escapeHtml(created)}</td>
+          <td><button class="danger-btn cancel-booking-btn" data-booking-id="${b.id}" data-session-id="${sessionId}">Cancel</button></td>
+        </tr>`;
+      }).join("");
+
+      div.innerHTML = `<table>
+        <thead><tr><th>ID</th><th>User</th><th>Email</th><th>Created</th><th>Action</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+
+      updateCapacityUI(sessionId, bookings.length);
+      return bookings;
+    } catch (err) {
+      console.error("Failed to load bookings:", err);
+      div.innerHTML = "<p>Failed to load bookings.</p>";
+      return [];
+    }
+  }
+
+  /**
+   * Escapes HTML special characters to prevent XSS.
+   * @param {string|null} str - The string to escape.
+   * @returns {string} Escaped HTML string.
+   */
+  function escapeHtml(str) {
+    if (str == null) return "";
+    return String(str)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+  }
+
+  // --- Cancel booking ---
+  /**
+   * Handles booking cancellation.
+   * @async
+   * @param {HTMLButtonElement} cancelBtn - The cancel button clicked.
+   * @returns {Promise<void>}
+   */
+  async function cancelBookingHandler(cancelBtn) {
+    const bookingId = cancelBtn?.dataset?.bookingId;
+    const sessionId = cancelBtn?.dataset?.sessionId;
+    if (!bookingId || !sessionId) return alert("Invalid booking or session");
+
+    const originalText = cancelBtn.textContent;
+    try {
+      cancelBtn.disabled = true; cancelBtn.textContent = "Cancelling...";
+      await fetch(`/admin/bookings/${bookingId}/cancel`, { method: "POST" });
+      const bookings = await loadBookings(sessionId);
+
+      const fb = document.getElementById(`booking-feedback-${sessionId}`);
+      if (fb) { fb.style.color = "red"; fb.textContent = "Booking cancelled"; setTimeout(()=>fb.textContent="", 2500); }
+    } catch (err) {
+      console.error(err); alert("Failed to cancel booking.");
+    } finally { try { cancelBtn.disabled=false; cancelBtn.textContent=originalText; } catch{} }
+  }
+
+  // --- Event delegation ---
+   /**
+   * Delegates click events for selecting users, showing all users, viewing bookings, canceling, or creating new bookings.
+   * @listens click
+   * @param {MouseEvent} e - The click event.
+   * @returns {Promise<void>}
+   */
+  document.addEventListener("click", async (e) => {
+    const selectBtn = e.target.closest(".select-user-btn");
+    if(selectBtn){
+      selectedUserId = Number(selectBtn.dataset.userId);
+      markSelectedUser(selectBtn.closest(".user-card"));
+      document.querySelectorAll(".card-list .card").forEach(c => c.style.display = (c.dataset.userId == selectedUserId) ? "" : "none");
+      enableNewBookingButtons(true);
+      return;
+    }
+
+    if(e.target.closest("#showAllUsersBtn")){
+      selectedUserId = null; markSelectedUser(null);
+      document.querySelectorAll(".card-list .card").forEach(c => c.style.display = "");
+      enableNewBookingButtons(false);
+      return;
+    }
+
+    const viewBtn = e.target.closest(".view-bookings-btn");
+    if(viewBtn){
+      const sessionId = viewBtn.dataset.sessionId;
+      const panel = document.getElementById("booking-list-" + sessionId);
+      if(!panel) return;
+      if(panel.style.display === "block"){ panel.style.display = "none"; panel.innerHTML = ""; }
+      else { await loadBookings(sessionId); }
+      return;
+    }
+
+    const cancelBtn = e.target.closest(".cancel-booking-btn");
+    if(cancelBtn){ e.preventDefault(); await cancelBookingHandler(cancelBtn); return; }
+
+    const newBtn = e.target.closest(".new-booking-btn");
+if (newBtn) {
+  if (!selectedUserId) {
+    alert("Select a user first");
+    return;
+  }
+
+  const sessionId = Number(newBtn.dataset.sessionId);
+  const feedbackEl = document.getElementById(`booking-feedback-${sessionId}`);
+  if (feedbackEl) feedbackEl.textContent = "";
+
+  try {
+    const res = await fetch(`/admin/bookings/${sessionId}/confirm`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({ userId: selectedUserId })
+    });
+
+    const data = await res.json().catch(() => ({ message: "Booking confirmed" }));
+
+    if (!res.ok) {
+      const errMsg = data.message || "Create failed";
+      if (feedbackEl) {
+        feedbackEl.style.color = "red";
+        feedbackEl.textContent = errMsg;
+      }
+      throw new Error(errMsg);
+    }
+
+    // ✅ Show success message in green
+    if (feedbackEl) {
+      feedbackEl.style.color = "green";
+      feedbackEl.textContent = data.message || "Booking confirmed";
+    }
+
+    // ✅ Update capacity if returned from server
+    if (typeof data.bookingsCount !== "undefined") {
+      updateCapacityUI(sessionId, data.bookingsCount);
+    }
+
+    // ✅ Wait 1 second, then load bookings automatically
+    setTimeout(async () => {
+      // Hide success message after load
+      if (feedbackEl) feedbackEl.textContent = "";
+
+      // Ensure the booking panel is visible before loading
+      const panel = document.getElementById("booking-list-" + sessionId);
+      if (panel) {
+        panel.style.display = "block";
+        await loadBookings(sessionId);
+      }
+    }, 1000);
+
+  } catch (err) {
+    console.error(err);
+    if (!document.getElementById(`booking-feedback-${sessionId}`)) {
+      alert(err.message || "Failed to create booking.");
+    }
+  }
+  return;
+}
+
+  });
+
+  // --- Initial disable (no user selected) ---
+  enableNewBookingButtons(false);
+});
+</script>
+</body>
+</html>

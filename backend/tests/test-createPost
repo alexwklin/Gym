@@ -1,0 +1,38 @@
+import { PostController } from "./controllers/PostController.mjs";
+import { PostModel } from "./models/PostModel.mjs";
+
+// temporary override create
+PostModel.create = async (post) => {
+  console.log("PostModel.create called with:", post);
+  return { id: 123, ...post };
+};
+
+// fake res
+function res() {
+  return {
+    render: (view, data) => console.log(`render("${view}")`, data),
+    status: function (code) { console.log("status", code); return this; },
+    send: msg => console.log("send:", msg),
+    redirect: url => console.log("redirect:", url)
+  };
+}
+
+// valid input test
+console.log("\n=== Valid create ===");
+await PostController.createPost(
+  {
+    body: { subject: "Hello Post", content: "This is a valid content body." },
+    session: { user: { id: 1, role: "member" } }
+  }, 
+  res()
+);
+
+// invalid input test
+console.log("\n=== Invalid create ===");
+await PostController.createPost(
+  {
+    body: { subject: "Hi", content: "No" }, // too short
+    session: { user: { id: 1, role: "member" } }
+  }, 
+  res()
+);

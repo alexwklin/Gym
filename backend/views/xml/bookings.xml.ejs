@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The copyright of this XML file is owned by High St Gym -->
+<!DOCTYPE bookings SYSTEM "bookings.dtd">
+<bookings export-date="<%= exportDate %>">
+  <% if (bookings && bookings.length > 0) { %>
+    <% bookings.forEach(b => { %>
+      <booking id="<%= b.bookingId %>">
+        <user_id><%= b.userId %></user_id>
+        <user_first_name><%= b.userFirstName %></user_first_name>
+        <user_last_name><%= b.userLastName %></user_last_name>
+        <created><%= b.created %></created>
+
+        <session id="<%= b.session.sessionId %>">
+          <activity>
+            <name><%= b.session.activityName %></name>
+          </activity>
+          <trainer>
+            <first_name><%= b.session.trainerFirstName %></first_name>
+            <last_name><%= b.session.trainerLastName %></last_name>
+          </trainer>
+          <location>
+            <center><%= b.session.locationCenter %></center>
+            <room><%= b.session.locationRoom %></room>
+          </location>
+          <time>
+            <start><%= b.session.startTime %></start>
+            <end><%= b.session.endTime %></end>
+          </time>
+          <capacity><%= b.session.capacity %></capacity>
+        </session>
+      </booking>
+    <% }); %>
+  <% } else { %>
+      <message>No bookings found for this user.</message>
+  <% } %>
+</bookings>
